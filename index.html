@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Precio Outlet</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f2f4f7; color: #1d2433; padding: 20px;
+  }
+  .ficha {
+    width: 100%; max-width: 420px; background: #fff; border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(16, 24, 40, .08); padding: 28px 24px; text-align: center;
+  }
+  .etq { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #667085; }
+  .codigo { font-size: 20px; font-weight: 600; margin: 4px 0 18px; }
+  .desc { font-size: 19px; line-height: 1.35; margin: 0 0 24px; }
+  .precio { font-size: 48px; font-weight: 800; color: #0b6b3a; line-height: 1.1; }
+  .precio.consultar { font-size: 30px; color: #b54708; }
+  .pie { margin-top: 22px; font-size: 12px; color: #98a2b3; }
+  .msg { font-size: 18px; color: #475467; }
+</style>
+</head>
+<body>
+<main class="ficha" id="ficha" aria-live="polite">
+  <p class="msg">Cargando…</p>
+</main>
+<script>
+(function () {
+  var ficha = document.getElementById("ficha");
+  var id = (new URLSearchParams(location.search).get("id") || "").trim().toUpperCase();
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function mensaje(titulo, detalle) {
+    ficha.replaceChildren(el("p", "codigo", titulo), el("p", "msg", detalle));
+  }
+
+  if (!id) { mensaje("Precios Outlet", "Escaneá el código QR de un producto para ver su precio."); return; }
+
+  // cache-busting: siempre el precio vigente
+  fetch("precios.json?t=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (data) {
+      var p = data.productos[id];
+      if (!p) { mensaje("Producto no encontrado", "No encontramos el producto " + id + "."); return; }
+      var codigo = p[0], desc = p[1], precio = p[2];
+      var hijos = [el("div", "etq", "Código"), el("p", "codigo", codigo), el("p", "desc", desc)];
+      if (typeof precio === "number" && precio > 0) {
+        hijos.push(el("div", "etq", "Precio"));
+        hijos.push(el("div", "precio", "$ " + precio.toLocaleString("es-AR", { maximumFractionDigits: 0 })));
+      } else {
+        hijos.push(el("div", "precio consultar", "Consultar precio"));
+      }
+      hijos.push(el("div", "pie", "Actualizado: " + data.actualizado));
+      ficha.replaceChildren.apply(ficha, hijos);
+      document.title = codigo + " - Precio Outlet";
+    })
+    .catch(function () { mensaje("Sin conexión", "No se pudo cargar el precio. Probá de nuevo en un momento."); });
+})();
+</script>
+</body>
+</html>
